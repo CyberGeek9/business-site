@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BR Dev | Transforming Ideas into Digital Solutions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root{
+            --bg: #0b0f19;
+            --card: #0f1724;
+            --muted: #94a3b8;
+            --brand: #60a5fa;
+            --glass: rgba(6,8,15,0.78);
+            --accent-start: #60a5fa;
+            --accent-end: #1e3a8a;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg);
+            color: #f8fafc;
+            transition: background-color 0.45s cubic-bezier(.2,.9,.2,1), color 0.35s ease, transform 0.2s ease;
+        }
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, var(--accent-start) 0%, var(--brand) 50%, var(--accent-end) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: inline-block;
+            transform: translateZ(0);
+        }
+        .service-tab.active {
+            background-color: #2563eb !important;
+            color: #ffffff !important;
+            border-color: #2563eb !important;
+            box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.25);
+        }
+        .group { transition: transform 0.45s cubic-bezier(.2,.9,.2,1), box-shadow 0.35s; will-change: transform; transform-style: preserve-3d; }
+        .group img { transition: transform 0.6s cubic-bezier(.2,.9,.2,1); transform-origin: center center; backface-visibility: hidden; }
+        .rounded-3xl { transition: box-shadow 0.35s, transform 0.35s; }
+        .float-anim { animation: float 6s ease-in-out infinite; }
+        @keyframes float { 0%{ transform: translateY(0)} 50%{ transform: translateY(-6px)} 100%{ transform: translateY(0)} }
+        .shadow-3d { box-shadow: 0 20px 50px rgba(20,25,40,0.08), inset 0 1px 0 rgba(255,255,255,0.02); }
+        .service-detail { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(8px); z-index: 60; overflow-y: auto; padding: 3rem 1rem; }
+        .service-detail.active { display: block; }
+        .service-detail .modal-panel { max-width: 1200px; margin: 0 auto; background: rgba(15, 23, 42, 0.95); border-radius: 2rem; box-shadow: 0 35px 120px rgba(0, 0, 0, 0.35); border: 1px solid rgba(71,85,105,0.35); overflow: hidden; transform: translateY(0); transition: transform 0.4s ease, opacity 0.4s ease; }
+        .service-detail.active .modal-panel { transform: translateY(0); opacity: 1; }
+        .service-detail .modal-header { padding: 2.25rem 2rem 0 2rem; }
+        .detail-card { background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(12px); border: 1px solid rgba(71, 85, 105, 0.3); }
+        .detail-card p, .detail-card li { color: #cbd5e1; }
+        .detail-image { border-radius: 1.75rem; overflow: hidden; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45); }
+        .detail-image img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+        .detail-image:hover img { transform: scale(1.05); }
+        .glass-nav { background: rgba(11, 15, 25, 0.92); }
+        .service-tab {
+            background-color: #111827 !important;
+            color: #cbd5e1 !important;
+            border-color: #334155 !important;
+        }
+    </style>
+</head>
+<body class="text-white antialiased overflow-x-hidden">
+
+    <div id="canvas-container"></div>
+
+    <div class="relative z-10">
+
+        <header class="sticky top-0 z-50 glass-nav bg-slate-950/95 backdrop-blur-md border-b border-slate-800 transition-all duration-300">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <div class="h-10 w-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
+                        <span class="text-white font-extrabold text-xl tracking-wider">BR</span>
+                    </div>
+                    <span class="text-xl font-black tracking-tight text-white">Dev</span>
+                </div>
+
+                <nav class="hidden md:flex items-center space-x-10 text-sm font-semibold text-slate-200">
+                    <a href="#services" class="hover:text-blue-600 transition-colors">Services & Details</a>
+                    <a href="#process" class="hover:text-blue-600 transition-colors">Our Process</a>
+                    <a href="#metrics" class="hover:text-blue-600 transition-colors">Why Us</a>
+                </nav>
+
+                <div class="hidden md:flex items-center">
+                    <a href="#contact" class="inline-flex items-center justify-center px-6 py-3 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 transition-all duration-200 shadow-sm hover:shadow-xl hover:shadow-blue-500/20 transform hover:-translate-y-0.5">
+                        Get in Touch
+                    </a>
+                </div>
+
+                <button id="mobile-menu-btn" class="md:hidden p-2 text-slate-200 hover:text-white focus:outline-none">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+            </div>
+
+            <div id="mobile-menu" class="hidden md:hidden border-b border-slate-800 bg-slate-950 px-4 pt-2 pb-6 space-y-4">
+                <a href="#services" class="block text-base font-medium text-slate-200 hover:text-blue-300 py-2">Services & Details</a>
+                <a href="#process" class="block text-base font-medium text-slate-200 hover:text-blue-300 py-2">Our Process</a>
+                <a href="#metrics" class="block text-base font-medium text-slate-200 hover:text-blue-300 py-2">Why Us</a>
+                <a href="#contact" class="block text-center px-5 py-3 rounded-xl text-base font-semibold text-white bg-blue-600">Get in Touch</a>
+            </div>
+        </header>
+
+        <main>
+            <section class="relative pt-24 pb-20 lg:pt-36 lg:pb-32 overflow-hidden">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                    <div class="text-center max-w-4xl mx-auto relative">
+                        <div class="pointer-events-none absolute inset-x-0 -top-24 opacity-40 blur-3xl">
+                            <div class="mx-auto h-72 w-72 rounded-full bg-blue-400/40 blur-3xl"></div>
+                        </div>
+                        <span class="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-bold bg-blue-600/15 text-blue-200 mb-6 uppercase tracking-wider">
+                            ✨ Experience-First Product Engineering
+                        </span>
+                        <h1 class="text-5xl sm:text-6xl lg:text-7xl font-black tracking-tight mb-8 leading-[1.05]">
+                            Build Faster, Launch Smarter — <br><span class="gradient-text">Design-Led Engineering</span>
+                        </h1>
+                        <p class="text-xl text-slate-300 font-medium leading-relaxed mb-12 max-w-2xl mx-auto">
+                           We craft high-performance web apps, silky mobile experiences, and resilient automation — all with pixel-perfect design and measurable business impact.
+                        </p>
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                            <a href="#contact" class="w-full sm:w-auto px-8 py-4 rounded-xl text-base font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-500 hover:from-blue-700 hover:to-indigo-600 transition-all duration-300 shadow-2xl transform hover:-translate-y-1 hover:scale-102 float-anim">
+                                Book a Free Strategy Call
+                            </a>
+                            <a href="#services" class="w-full sm:w-auto px-8 py-4 rounded-xl text-base font-bold text-white bg-slate-900 border border-slate-800 transition-all duration-300 shadow-sm shadow-slate-950 hover:shadow-lg hover:-translate-y-0.5">
+                                Explore Our Services
+                            </a>
+                        </div>
+                        <div class="mt-12 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div class="rounded-3xl border border-slate-800 bg-slate-900/95 p-6 shadow-xl shadow-slate-950/40 hover:-translate-y-1 transition-all duration-300">
+                                <p class="text-xs uppercase tracking-widest text-blue-300 mb-3 font-bold">Fast Turnarounds</p>
+                                <h3 class="text-2xl font-black mb-2 text-white">Launch new products within weeks.</h3>
+                                <p class="text-sm text-slate-400">From strategy to MVP delivery, we move quickly without sacrificing quality.</p>
+                            </div>
+                            <div class="rounded-3xl border border-slate-800 bg-slate-900/95 p-6 shadow-xl shadow-slate-950/40 hover:-translate-y-1 transition-all duration-300">
+                                <p class="text-xs uppercase tracking-widest text-blue-300 mb-3 font-bold">High-Trust Design</p>
+                                <h3 class="text-2xl font-black mb-2 text-white">Professional brand experiences.</h3>
+                                <p class="text-sm text-slate-400">Every interaction is crafted to feel premium, modern, and conversion-focused.</p>
+                            </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="services" class="py-24 bg-slate-950/90 backdrop-blur-sm border-t border-b border-slate-800">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center max-w-3xl mx-auto mb-16">
+                        <h2 class="text-xs font-bold uppercase tracking-widest text-blue-600 mb-3">Platform Offerings</h2>
+                        <p class="text-4xl font-extrabold tracking-tight">Tailored Tech, Delivered Rapidly</p>
+                        <p class="text-slate-400 mt-2 text-sm">Choose a focus area to reveal hands-on capabilities, sample architectures, and outcome-driven deliverables.</p>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-4 mb-12">
+                        <button onclick="switchService('saas')" id="tab-saas" class="service-tab active px-6 py-3 rounded-xl text-sm font-bold border border-slate-700 bg-slate-900 text-white transition-all duration-200">
+                            💻 Web & SaaS Systems
+                        </button>
+                        <button onclick="switchService('mobile')" id="tab-mobile" class="service-tab px-6 py-3 rounded-xl text-sm font-bold border border-slate-700 bg-slate-900 text-white transition-all duration-200">
+                            📱 Mobile Architecture
+                        </button>
+                        <button onclick="switchService('qa')" id="tab-qa" class="service-tab px-6 py-3 rounded-xl text-sm font-bold border border-slate-700 bg-slate-900 text-white transition-all duration-200">
+                            🛡️ QA & Software Testing
+                        </button>
+                        <button onclick="switchService('ai')" id="tab-ai" class="service-tab px-6 py-3 rounded-xl text-sm font-bold border border-slate-700 bg-slate-900 text-white transition-all duration-200">
+                            🧠 AI Integration
+                        </button>
+                    </div>
+
+                    <div id="service-pages-container" class="bg-slate-950/95 rounded-3xl p-8 lg:p-12 border border-slate-800 shadow-xl shadow-slate-950/40 shadow-3d">
+                        
+                        <div id="page-saas" class="service-page grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                            <div class="space-y-6">
+                                <div class="inline-flex items-center space-x-2 text-blue-200 font-bold text-sm bg-blue-600/10 px-3 py-1 rounded-md">
+                                    <span>Cloud Ready</span>
+                                </div>
+                                <h3 class="text-3xl font-extrabold tracking-tight text-white">Next-Gen Multi-Tenant Web Platforms</h3>
+                                <p class="text-slate-300 leading-relaxed text-base">
+                                    High-throughput web platforms built for scale, observability, and secure tenancy — optimized for conversion and low-latency at every layer.
+                                </p>
+                                <ul class="space-y-3 text-sm text-slate-300 font-medium">
+                                    <li class="flex items-center"><span class="h-2 w-2 rounded-full bg-gradient-to-r from-blue-400 to-indigo-500 mr-3"></span> Fast rendering stacks (React / Next.js) with edge caching</li>
+                                    <li class="flex items-center"><span class="h-2 w-2 rounded-full bg-gradient-to-r from-blue-400 to-indigo-500 mr-3"></span> Secure API fabrics (REST/GraphQL) and observability pipelines</li>
+                                    <li class="flex items-center"><span class="h-2 w-2 rounded-full bg-gradient-to-r from-blue-400 to-indigo-500 mr-3"></span> Tenant-aware data isolation & policy-driven access controls</li>
+                                </ul>
+                                <button onclick="openServiceDetail('saas')" class="mt-6 inline-flex items-center justify-center px-6 py-3 rounded-full bg-blue-600 text-white font-semibold shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition-all duration-300">
+                                    View Dedicated Service Page
+                                </button>
+                            </div>
+                            <div class="relative rounded-2xl overflow-hidden shadow-2xl group border border-slate-800">
+                                <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80" alt="SaaS Dashboard Design Analytics" class="w-full object-cover transition-transform duration-500 group-hover:scale-105">
+                            </div>
+                        </div>
+
+                        <div id="page-mobile" class="service-page hidden grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                            <div class="space-y-6">
+                                <div class="inline-flex items-center space-x-2 text-blue-200 font-bold text-sm bg-blue-600/10 px-3 py-1 rounded-md">
+                                    <span>SwiftUI & Flutter</span>
+                                </div>
+                                <h3 class="text-3xl font-extrabold tracking-tight text-white">Platform-Native Mobile Experiences</h3>
+                                <p class="text-slate-300 leading-relaxed text-base">
+                                    High-fidelity mobile applications with buttery transitions, predictable state, and platform-grade performance — delightful on every device.
+                                </p>
+                                <ul class="space-y-3 text-sm text-slate-300 font-medium">
+                                    <li class="flex items-center"><span class="h-2 w-2 rounded-full bg-blue-500 mr-3"></span> Native iOS layouts built with declarative SwiftUI</li>
+                                    <li class="flex items-center"><span class="h-2 w-2 rounded-full bg-blue-500 mr-3"></span> Flutter premium optimizations for high-speed performance</li>
+                                    <li class="flex items-center"><span class="h-2 w-2 rounded-full bg-blue-500 mr-3"></span> Biometric encryption security configurations</li>
+                                </ul>
+                                <button onclick="openServiceDetail('mobile')" class="mt-6 inline-flex items-center justify-center px-6 py-3 rounded-full bg-blue-600 text-white font-semibold shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition-all duration-300">
+                                    View Dedicated Service Page
+                                </button>
+                            </div>
+                            <div class="relative rounded-2xl overflow-hidden shadow-2xl group border border-slate-800">
+                                <img src="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=800&q=80" alt="Mobile UI App Mockup Interface" class="w-full object-cover transition-transform duration-500 group-hover:scale-105">
+                            </div>
+                        </div>
+
+                        <div id="page-qa" class="service-page hidden grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                            <div class="space-y-6">
+                                <div class="inline-flex items-center space-x-2 text-blue-200 font-bold text-sm bg-blue-600/10 px-3 py-1 rounded-md">
+                                    <span>Manual & Automation</span>
+                                </div>
+                                <h3 class="text-3xl font-extrabold tracking-tight text-white">End-to-End Quality & Reliability</h3>
+                                <p class="text-slate-300 leading-relaxed text-base">
+                                    Automated pipelines and human-led exploratory testing to keep launches smooth and customer experience flawless under pressure.
+                                </p>
+                                <ul class="space-y-3 text-sm text-slate-300 font-medium">
+                                    <li class="flex items-center"><span class="h-2 w-2 rounded-full bg-blue-500 mr-3"></span> Web Testing: Selenium & Cypress end-to-end automation pipelines</li>
+                                    <li class="flex items-center"><span class="h-2 w-2 rounded-full bg-blue-500 mr-3"></span> iOS & Android Testing: Appium automated mobile script flows</li>
+                                    <li class="flex items-center"><span class="h-2 w-2 rounded-full bg-blue-500 mr-3"></span> Manual Exploratory QA: Comprehensive functional edge-case profiling</li>
+                                </ul>
+                                <button onclick="openServiceDetail('qa')" class="mt-6 inline-flex items-center justify-center px-6 py-3 rounded-full bg-blue-600 text-white font-semibold shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition-all duration-300">
+                                    View Dedicated Service Page
+                                </button>
+                            </div>
+                            <div class="relative rounded-2xl overflow-hidden shadow-2xl group border border-slate-800">
+                                <img src="https://images.unsplash.com/photo-1600132806370-bf17e65e942f?auto=format&fit=crop&w=800&q=80" alt="Quality Assurance Bug Testing Coding" class="w-full object-cover transition-transform duration-500 group-hover:scale-105">
+                            </div>
+                        </div>
+
+                        <div id="page-ai" class="service-page hidden grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                            <div class="space-y-6">
+                                <div class="inline-flex items-center space-x-2 text-blue-200 font-bold text-sm bg-blue-600/10 px-3 py-1 rounded-md">
+                                    <span>Cognitive Engines</span>
+                                </div>
+                                <h3 class="text-3xl font-extrabold tracking-tight text-white">Applied AI & Semantic Platforms</h3>
+                                <p class="text-slate-300 leading-relaxed text-base">
+                                    Pragmatic ML integrations that accelerate workflows: embeddings, retrieval-augmented generation, and automation orchestrations tuned to real product metrics.
+                                </p>
+                                <ul class="space-y-3 text-sm text-slate-300 font-medium">
+                                    <li class="flex items-center"><span class="h-2 w-2 rounded-full bg-blue-500 mr-3"></span> High-precision LLM automation models</li>
+                                    <li class="flex items-center"><span class="h-2 w-2 rounded-full bg-blue-500 mr-3"></span> Semantic indexing & real-time vector search</li>
+                                    <li class="flex items-center"><span class="h-2 w-2 rounded-full bg-blue-500 mr-3"></span> Structural dataset analysis & predictive insight triggers</li>
+                                </ul>
+                                <button onclick="openServiceDetail('ai')" class="mt-6 inline-flex items-center justify-center px-6 py-3 rounded-full bg-blue-600 text-white font-semibold shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition-all duration-300">
+                                    View Dedicated Service Page
+                                </button>
+                            </div>
+                            <div class="relative rounded-2xl overflow-hidden shadow-2xl group border border-slate-800">
+                                <img src="https://plus.unsplash.com/premium_photo-1682756540097-6a887bbcf9b0?q=80&w=1742&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Abstract AI and Neural Data Visualization" class="w-full object-cover transition-transform duration-500 group-hover:scale-105">
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+            <section id="service-detail-area" class="service-detail" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+                <div class="modal-panel">
+                    <div class="modal-header">
+                        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+                            <div>
+                                <p id="detail-category" class="text-sm uppercase tracking-widest text-blue-600 font-bold">Dedicated Service Page</p>
+                                <h2 id="detail-title" class="text-4xl font-black mt-3 text-white">Service title</h2>
+                            </div>
+                            <button onclick="closeDetail()" class="px-5 py-3 rounded-full border border-slate-700 text-slate-200 hover:bg-slate-800 transition-all duration-200">Close</button>
+                        </div>
+                    </div>
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 detail-grid">
+                            <div class="space-y-6">
+                                <div id="detail-intro" class="text-slate-200 leading-relaxed text-lg">
+                                    <p>Pick a service to see the full breakdown, capability map, and examples of deliverables for a high-impact business launch.</p>
+                                </div>
+                                <div class="grid grid-cols-1 gap-6">
+                                    <div class="detail-card rounded-3xl p-6 shadow-xl bg-slate-900">
+                                        <h3 class="text-xl font-bold mb-3 text-white">What you get</h3>
+                                        <ul id="detail-benefits" class="space-y-3 text-slate-300 text-sm"></ul>
+                                    </div>
+                                    <div class="detail-card rounded-3xl p-6 shadow-xl bg-slate-900">
+                                        <h3 class="text-xl font-bold mb-3 text-white">Project outcomes</h3>
+                                        <ul id="detail-outcomes" class="space-y-3 text-slate-300 text-sm"></ul>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="space-y-6">
+                                <div class="detail-image h-96 overflow-hidden rounded-[28px] bg-slate-800">
+                                    <img id="detail-image" src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=80" alt="Service detail illustration">
+                                </div>
+                                <div class="grid grid-cols-1 gap-6">
+                                    <div class="detail-card rounded-3xl p-6 shadow-xl bg-slate-900">
+                                        <h3 class="text-xl font-bold mb-3 text-white">Key technologies</h3>
+                                        <p id="detail-tech" class="text-slate-300 text-sm"></p>
+                                    </div>
+                                    <div class="detail-card rounded-3xl p-6 shadow-xl bg-slate-900">
+                                        <h3 class="text-xl font-bold mb-3 text-white">Client fit</h3>
+                                        <p id="detail-fit" class="text-slate-300 text-sm"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="process" class="py-24 bg-transparent">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center max-w-3xl mx-auto mb-20">
+                        <h2 class="text-xs font-bold uppercase tracking-widest text-blue-600 mb-3">Roadmap</h2>
+                        <p class="text-4xl font-extrabold tracking-tight">How We Ship Impact</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-8 relative">
+                        <div class="bg-slate-950/85 p-6 rounded-2xl border border-slate-800 hover:border-blue-500/20 transition-all duration-200">
+                            <div class="text-5xl font-black text-blue-400 mb-4">01</div>
+                            <h4 class="text-lg font-bold mb-2 text-white">Discovery Scope</h4>
+                            <p class="text-xs text-slate-400 leading-relaxed">Rapid alignment on problem, users, and measurable outcomes to reduce risk early.</p>
+                        </div>
+                        <div class="bg-slate-950/85 p-6 rounded-2xl border border-slate-800 hover:border-blue-500/20 transition-all duration-200">
+                            <div class="text-5xl font-black text-blue-400 mb-4">02</div>
+                            <h4 class="text-lg font-bold mb-2 text-white">Pristine Prototype</h4>
+                            <p class="text-xs text-slate-400 leading-relaxed">Interactive prototypes that validate flows and delight stakeholders before a line of code.</p>
+                        </div>
+                        <div class="bg-slate-950/85 p-6 rounded-2xl border border-slate-800 hover:border-blue-500/20 transition-all duration-200">
+                            <div class="text-5xl font-black text-blue-400 mb-4">03</div>
+                            <h4 class="text-lg font-bold mb-2 text-white">Robust Coding</h4>
+                            <p class="text-xs text-slate-400 leading-relaxed">Production-grade engineering with observability, CI/CD, and maintainable modules.</p>
+                        </div>
+                        <div class="bg-slate-950/85 p-6 rounded-2xl border border-slate-800 hover:border-blue-500/20 transition-all duration-200">
+                            <div class="text-5xl font-black text-blue-400 mb-4">04</div>
+                            <h4 class="text-lg font-bold mb-2 text-white">Secure Launch</h4>
+                            <p class="text-xs text-slate-400 leading-relaxed">Coordinated releases with monitoring, rollback strategies, and performance SLAs.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="metrics" class="py-20 bg-blue-600 text-white rounded-3xl max-w-7xl mx-auto my-12 relative overflow-hidden shadow-2xl shadow-blue-500/20">
+                <div class="absolute inset-0 bg-cover bg-center opacity-10 mix-blend-overlay" style="background-image: url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1000&q=80');"></div>
+                <div class="relative z-10 px-8 sm:px-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+                    <div>
+                        <div class="text-4xl lg:text-5xl font-black mb-2">99.9%</div>
+                        <div class="text-xs font-semibold text-blue-100 uppercase tracking-widest">System Uptime</div>
+                    </div>
+                    <div>
+                        <div class="text-4xl lg:text-5xl font-black mb-2">45+</div>
+                        <div class="text-xs font-semibold text-blue-100 uppercase tracking-widest">Products Launched</div>
+                    </div>
+                    <div>
+                        <div class="text-4xl lg:text-5xl font-black mb-2">10M+</div>
+                        <div class="text-xs font-semibold text-blue-100 uppercase tracking-widest">API Executions</div>
+                    </div>
+                    <div>
+                        <div class="text-4xl lg:text-5xl font-black mb-2">&lt;200ms</div>
+                        <div class="text-xs font-semibold text-blue-100 uppercase tracking-widest">Avg UI Latency</div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="contact-cta" class="py-24 bg-slate-900 text-white">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-16">
+                        <div class="rounded-3xl p-8 bg-slate-950/95 ring-1 ring-white/10 shadow-2xl shadow-slate-950/30">
+                            <p class="text-xs uppercase tracking-widest text-blue-300 mb-4">Talk to strategy</p>
+                            <h3 class="text-2xl font-black mb-4">Need a fast product launch?</h3>
+                            <p class="text-sm text-slate-300 leading-relaxed">Book a call with our growth engineering team and get a roadmap for your next quarter.</p>
+                            <a href="#contact" class="mt-8 inline-flex items-center gap-2 px-5 py-3 rounded-full bg-blue-500/90 text-sm font-bold text-white hover:bg-blue-400 transition">Contact Us</a>
+                        </div>
+                        <div class="rounded-3xl p-8 bg-slate-950/95 shadow-2xl shadow-slate-950/30 border border-slate-800">
+                            <p class="text-xs uppercase tracking-widest text-blue-300 mb-4">Our promise</p>
+                            <h3 class="text-2xl font-black mb-4 text-white">Design, speed, and reliability.</h3>
+                            <p class="text-sm text-slate-400 leading-relaxed">We deliver polished products with clear timelines, transparent reporting, and measurable growth outcomes.</p>
+                        </div>
+                        <div class="rounded-3xl p-8 bg-slate-950/95 shadow-2xl shadow-slate-950/30 border border-slate-800">
+                            <p class="text-xs uppercase tracking-widest text-blue-300 mb-4">Ready for next steps?</p>
+                            <h3 class="text-2xl font-black mb-4 text-white">Schedule a discovery sprint.</h3>
+                            <p class="text-sm text-slate-400 leading-relaxed">We can scope your product in one week and provide a launch plan that stakeholders can act on immediately.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section id="contact" class="py-24 bg-slate-950/90 backdrop-blur-sm border-t border-slate-800">
+                <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="bg-slate-900/95 rounded-3xl p-8 sm:p-12 shadow-2xl shadow-slate-950/40 border border-slate-800">
+                        <div class="text-center max-w-xl mx-auto mb-10">
+                            <h3 class="text-3xl font-black mb-3 text-white">Start Your Product Journey</h3>
+                            <p class="text-sm text-slate-400">Share your challenge and target metrics — we'll respond with a clear roadmap and estimated scope.</p>
+                        </div>
+
+                        <form class="space-y-6" onsubmit="event.preventDefault(); alert('Consultation Request Logged Perfectly!');">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Full Identity</label>
+                                    <input type="text" required class="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-white focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all duration-200 text-sm" placeholder="John Doe">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Email</label>
+                                    <input type="email" required class="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-white focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all duration-200 text-sm" placeholder="john@company.com">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Product Execution Brief</label>
+                                <textarea rows="4" required class="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-white focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all duration-200 text-sm" placeholder="Describe requested code parameters, platforms, or timelines..."></textarea>
+                            </div>
+                            <div>
+                                <button type="submit" class="w-full py-4 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-500 hover:from-blue-700 hover:to-indigo-600 transition-all duration-300 shadow-lg">
+                                    Send Request
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+       <footer class="bg-slate-950 border-t border-slate-800 pt-16 pb-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="grid gap-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 items-start text-center md:text-left pb-12">
+            <div class="flex items-center justify-center md:justify-start space-x-3">
+                <div class="h-10 w-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20 flex-shrink-0">
+                    <span class="text-white font-black text-sm tracking-wider">BR</span>
+                </div>
+                <div class="text-left">
+                    <p class="text-base font-black text-white">BR Dev</p>
+                    <p class="text-xs text-slate-400">Design-led product engineering</p>
+                </div>
+            </div>
+
+            <div class="text-sm text-slate-400 max-w-sm mx-auto md:mx-0">
+                <p>Engineering premium digital products, mobile architectures, and secure web scaling infrastructure globally.</p>
+            </div>
+
+            <div class="space-y-2 text-sm text-slate-300 md:text-right lg:text-right md:ml-auto w-full md:w-auto">
+    <p><span class="font-semibold text-white">Email:</span> hello@brdev.online</p>
+    <p><span class="font-semibold text-white">Phone:</span>  +92 326-0904478</p>
+    <p><span class="font-semibold text-white">Location:</span> Lahore, Pakistan | Serving Clients Worldwide</p>
+</div>
+        </div>
+
+        <div class="border-t border-slate-900 pt-8 text-center lg:text-left flex flex-col lg:flex-row items-center justify-between gap-4">
+            <p class="text-xs text-slate-500">
+                &copy; 2026 BR Dev. Crafted with design and velocity. All rights reserved.
+            </p>
+            <div class="flex space-x-6 text-xs text-slate-500">
+                <a href="#" class="hover:text-blue-500 transition-colors">Privacy Policy</a>
+                <a href="#" class="hover:text-blue-500 transition-colors">Terms of Service</a>
+            </div>
+        </div>
+
+    </div>
+</footer>
+
+    </div>
+
+    <script>
+        // Mobile Navigation Toggle
+        const menuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        menuBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+
+        // Service Subpage Tab System Switching
+        function switchService(serviceId) {
+            document.querySelectorAll('.service-page').forEach(page => page.classList.add('hidden'));
+            document.querySelectorAll('.service-tab').forEach(tab => tab.classList.remove('active'));
+            
+            document.getElementById(`page-${serviceId}`).classList.remove('hidden');
+            document.getElementById(`tab-${serviceId}`).classList.add('active');
+        }
+
+        const serviceDetails = {
+            saas: {
+                category: 'Web & SaaS Systems',
+                title: 'Enterprise SaaS Platforms Built for Growth',
+                intro: '<p>We build reliable SaaS platforms that handle onboarding, subscription operations, usage analytics, and rapid feature deployment.</p>',
+                benefits: [
+                    'Custom multi-tenant architecture with secure data separation.',
+                    'Smart workflows for payments, user roles, and admin dashboards.',
+                    'Integrated analytics and customer success tooling.'
+                ],
+                outcomes: [
+                    'Faster onboarding experiences.',
+                    'Lower churn with reliable performance.',
+                    'Operational visibility for rapid product decisions.'
+                ],
+                tech: 'React, Next.js, Tailwind CSS, Node.js, PostgreSQL, AWS, analytics dashboards.',
+                fit: 'Ideal for B2B platforms, marketplaces, and subscription-based software aimed at scaling quickly.',
+                image: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1000&q=80'
+            },
+            mobile: {
+                category: 'Mobile Architecture',
+                title: 'Premium Native & Cross-Platform Apps',
+                intro: '<p>We deliver smooth mobile experiences with native interactions, offline resilience, and polished motion design.</p>',
+                benefits: [
+                    'Native performance on iOS and Android.',
+                    'Responsive architecture for evolving feature sets.',
+                    'App store readiness and polished UX flows.'
+                ],
+                outcomes: [
+                    'Higher engagement through fluid app experiences.',
+                    'Faster delivery of new mobile features.',
+                    'A brand experience users trust and enjoy.'
+                ],
+                tech: 'SwiftUI, Kotlin, Flutter, React Native, GraphQL, Firebase, app store deployment.',
+                fit: 'Perfect for product teams seeking mobile-first growth and elegant user journeys.',
+                image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1000&q=80'
+            },
+            qa: {
+                category: 'QA & Software Testing',
+                title: 'Reliability Programs for Launch-Ready Software',
+                intro: '<p>We combine automation, manual testing, and performance checks to reduce defects and increase confidence behind every release.</p>',
+                benefits: [
+                    'Automated regression suites adaptable to product change.',
+                    'Cross-browser and cross-device compatibility audits.',
+                    'Performance checks and error tracking integration.'
+                ],
+                outcomes: [
+                    'Fewer post-launch issues and faster fixes.',
+                    'Stronger stakeholder confidence in production readiness.',
+                    'Faster iteration with dependable release quality.'
+                ],
+                tech: 'Cypress, Playwright, Appium, Jest, Sentry, Lighthouse, CI/CD testing pipelines.',
+                fit: 'Excellent for teams shipping frequent updates who need test coverage and release stability.',
+                image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1000&q=80'
+            },
+            ai: {
+                category: 'AI Integration',
+                title: 'Intelligent Product Automation and Insights',
+                intro: '<p>We integrate AI into products in practical ways, delivering smarter workflows, search, and decision support.</p>',
+                benefits: [
+                    'Custom agent workflows for repetitive tasks.',
+                    'Embedding search and semantic recall for business data.',
+                    'Recommendation systems and intelligent interfaces.'
+                ],
+                outcomes: [
+                    'Faster customer service with automation.',
+                    'Smarter product experiences driven by context.',
+                    'Business insights surfaced directly inside the app.'
+                ],
+                tech: 'OpenAI, Pinecone/Weaviate, LangChain, vector search, custom LLM pipelines.',
+                fit: 'Ideal for companies looking to add AI without overbuilding experimental infrastructure.',
+                image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1000&q=80'
+            }
+        };
+
+        function openServiceDetail(serviceId) {
+            const detail = serviceDetails[serviceId];
+            if (!detail) return;
+            document.getElementById('detail-category').textContent = detail.category;
+            document.getElementById('detail-title').textContent = detail.title;
+            document.getElementById('detail-intro').innerHTML = detail.intro;
+            document.getElementById('detail-image').src = detail.image;
+            document.getElementById('detail-tech').textContent = detail.tech;
+            document.getElementById('detail-fit').textContent = detail.fit;
+
+            document.getElementById('detail-benefits').innerHTML = detail.benefits.map(item => `<li class="flex items-start gap-3"><span class="mt-1 h-2 w-2 rounded-full bg-blue-600"></span><span>${item}</span></li>`).join('');
+            document.getElementById('detail-outcomes').innerHTML = detail.outcomes.map(item => `<li class="flex items-start gap-3"><span class="mt-1 h-2 w-2 rounded-full bg-blue-600"></span><span>${item}</span></li>`).join('');
+
+            document.getElementById('service-detail-area').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDetail() {
+            document.getElementById('service-detail-area').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        document.getElementById('service-detail-area').addEventListener('click', (event) => {
+            if (event.target.id === 'service-detail-area') {
+                closeDetail();
+            }
+        });
+
+        // Dark Theme / Light Theme Toggle Setup with persistence
+        if (window.particles) window.particles.material.color.setHex(0x60a5fa);
+    </script>
+
+    <script>
+        let scene, camera, renderer, particles;
+        let mouseX = 0, mouseY = 0;
+        let windowHalfX = window.innerWidth / 2;
+        let windowHalfY = window.innerHeight / 2;
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+            
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 2000);
+            camera.position.z = 500;
+
+            const geometry = new THREE.BufferGeometry();
+            const positions = [];
+            const particleCount = Math.min(400, Math.floor(window.innerWidth * 0.2));
+
+            for (let i = 0; i < particleCount; i++) {
+                positions.push((Math.random() - 0.5) * 1200); 
+                positions.push((Math.random() - 0.5) * 800);
+                positions.push((Math.random() - 0.5) * 800); 
+            }
+
+            const sizes = [];
+            for(let i=0;i<particleCount;i++) sizes.push(2 + Math.random()*6);
+
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geometry.setAttribute('size', new THREE.Float32BufferAttribute(sizes, 1));
+
+            const material = new THREE.PointsMaterial({
+                color: 0x60a5fa,
+                size: 6,
+                sizeAttenuation: true,
+                blending: THREE.AdditiveBlending,
+                transparent: true,
+                opacity: 0.85
+            });
+
+            particles = new THREE.Points(geometry, material);
+            window.particles = particles;
+            scene.add(particles);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+
+            document.addEventListener('mousemove', onMouseMove, false);
+            window.addEventListener('resize', onWindowResize, false);
+            
+            // add tilt effect to image groups
+            addTiltEffects();
+
+            animate();
+        }
+
+        function onMouseMove(event) {
+            mouseX = event.clientX - windowHalfX;
+            mouseY = event.clientY - windowHalfY;
+        }
+
+        function onWindowResize() {
+            windowHalfX = window.innerWidth / 2;
+            windowHalfY = window.innerHeight / 2;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // subtle rotation and parallax
+            particles.rotation.x += 0.0009 + Math.sin(Date.now()*0.0002)*0.0003;
+            particles.rotation.y += 0.0013 + Math.cos(Date.now()*0.00015)*0.0003;
+
+            camera.position.x += (mouseX * 0.18 - camera.position.x) * 0.06;
+            camera.position.y += (-mouseY * 0.18 - camera.position.y) * 0.06;
+            camera.lookAt(scene.position);
+
+            // gentle pulsate
+            const sizes = particles.geometry.attributes.size.array;
+            for(let i=0;i<sizes.length;i++) sizes[i] = 2 + 4 * (0.5 + 0.5*Math.sin(Date.now()*0.001 + i));
+            particles.geometry.attributes.size.needsUpdate = true;
+
+            renderer.render(scene, camera);
+        }
+
+        // small UI tilt/3D effect for image cards
+        function addTiltEffects(){
+            const groups = document.querySelectorAll('.group');
+            groups.forEach(g => {
+                const img = g.querySelector('img');
+                if(!img) return;
+                g.addEventListener('mousemove', (e)=>{
+                    const rect = g.getBoundingClientRect();
+                    const x = (e.clientX - rect.left) / rect.width - 0.5;
+                    const y = (e.clientY - rect.top) / rect.height - 0.5;
+                    g.style.transform = `perspective(1000px) rotateX(${(-y*8)}deg) rotateY(${(x*8)}deg) translateZ(6px)`;
+                    img.style.transform = `translateZ(20px) scale(1.03)`;
+                });
+                g.addEventListener('mouseleave', ()=>{
+                    g.style.transform = '';
+                    img.style.transform = '';
+                });
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', init3D);
+    </script>
+</body>
+</html>
